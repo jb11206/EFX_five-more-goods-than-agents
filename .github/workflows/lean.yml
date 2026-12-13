@@ -1,0 +1,66 @@
+name: Lean verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**/*.lean'
+      - 'audit/**'
+      - 'lean-toolchain'
+      - 'lakefile.toml'
+      - 'lake-manifest.json'
+      - '.github/workflows/lean.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lean-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Check the exact EFX theorem
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out the proof
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up the pinned Lean toolchain
+        uses: leanprover/lean-action@fe408643ea7367d8c0404a8be3975bb145f5fb64 # v1.7.0
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-github-cache: false
+          use-mathlib-cache: false
+
+      - name: Fetch the locked Mathlib imports
+        shell: bash
+        run: |
+          lake exe cache get \
+            Mathlib.Algebra.BigOperators.Group.Finset.Basic \
+            Mathlib.Algebra.Order.BigOperators.Group.Finset \
+            Mathlib.Basic.Real.Basic Mathlib.Combinatorics.Colex \
+            Mathlib.Combinatorics.Hall.Finite Mathlib.Data.Finset.Image \
+            Mathlib.Data.Finset.Max Mathlib.Data.Finset.Powerset \
+            Mathlib.Data.Fintype.Card Mathlib.Data.Fintype.EquivFin \
+            Mathlib.Data.Fintype.Perm Mathlib.Data.Fintype.Pi \
+            Mathlib.Data.Fintype.Powerset Mathlib.Data.Fintype.Prod \
+            Mathlib.Tactic.Linarith Mathlib.Tactic.NormNum Mathlib.Tactic.Tauto
+
+      - name: Rebuild and check the literal owner-map statement
+        shell: bash
+        run: |
+          lake env python3 audit/replay.py --jobs 2 --receipt "$RUNNER_TEMP/efx-lean-receipt.json"
+          {
+            printf '### Lean verification passed\n\n'
+            printf '`EFXNPlusFive.excess_five` and the explicit physical-deletion statement passed.\n\n'
+            printf 'Each proof module was rebuilt with `--trust=0`. Only the three standard axioms were used.\n\n'
+            printf 'Source commit: `%s`\n' "$GITHUB_SHA"
+          } >> "$GITHUB_STEP_SUMMARY"

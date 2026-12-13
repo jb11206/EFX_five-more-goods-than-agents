@@ -1,5 +1,7 @@
 # EFX with Five More Goods than Agents
 
+[![Lean verification](https://github.com/jb11206/EFX_five-more-goods-than-agents/actions/workflows/lean.yml/badge.svg?branch=main)](https://github.com/jb11206/EFX_five-more-goods-than-agents/actions/workflows/lean.yml)
+
 **Theorem.** For every positive integer \(n\), every instance with \(n\) labelled agents, \(n+5\) labelled indivisible goods, and nonnegative additive real valuations admits a complete allocation that is envy-free up to any good (EFX).
 
 The statement includes ties, zero-valued goods and empty bundles. For each ordered pair of agents, the EFX inequality is checked after deleting **each physical good** in the other agent's bundle, including a good worth zero to the observer. This is an existence result, not a claim about the number of EFX allocations or about an efficient algorithm.
