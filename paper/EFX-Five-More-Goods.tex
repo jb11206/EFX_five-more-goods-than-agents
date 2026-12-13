@@ -1,0 +1,317 @@
+% Build with pdfLaTeX twice. The inventory figure is optional:
+% a self-contained typeset fallback is used when it is absent.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype}
+\usepackage[a4paper,left=28mm,right=28mm,top=30mm,bottom=30mm,headheight=14pt,headsep=15pt,footskip=25pt]{geometry}
+\usepackage{graphicx,booktabs,enumitem,xcolor,fancyhdr,titlesec}
+\usepackage[unicode,colorlinks=true]{hyperref}
+\definecolor{ink}{HTML}{162F46}
+\definecolor{link}{HTML}{1E526F}
+\definecolor{slate}{HTML}{44576A}
+% The companion repository address appears only here.
+\newcommand{\CompanionURL}{https://github.com/jb11206/EFX_five-more-goods-than-agents}
+\newcommand{\EarlierURL}{https://github.com/jb11206/EFX_four-more-goods-than-agents/blob/5c086748c91d6750a2ac6728c95c2ba940552c67/lean/EFXExcessFour/Perturbation.lean}
+\hypersetup{pdftitle={Envy-Free up to Any Good with Five More Goods than Agents},pdfsubject={Complete EFX allocations for nonnegative additive valuations},pdfkeywords={fair division, indivisible goods, EFX, additive valuations, matching, Lean},linkcolor=link,citecolor=link,urlcolor=link,pdfdisplaydoctitle=true,bookmarksopen=true,bookmarksnumbered=true}
+\urlstyle{same}
+\IfFileExists{glyphtounicode.tex}{\input{glyphtounicode}\pdfgentounicode=1}{}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[R]{\footnotesize\color{slate}\textit{EFX with five more goods than agents}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\titleformat{\section}{\large\bfseries\color{ink}}{\thesection}{.75em}{}
+\titlespacing*{\section}{0pt}{1.1em}{.55em}
+\titleformat{\subsection}{\normalsize\bfseries\color{ink}}{\thesubsection}{.65em}{}
+\titlespacing*{\subsection}{0pt}{.8em}{.3em}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\set}[1]{\{#1\}}
+\newcommand{\dd}{\mathbin{\dot\cup}}
+\newcommand{\E}{\mathrm{EFX}}
+\newcommand{\R}{\mathbb R}
+\newcommand{\fl}[1]{F_{#1}}
+\newcommand{\hd}[2]{H_{#1}(#2)}
+\newcommand{\code}[1]{{\small\texttt{#1}}}
+\newcommand{\sources}[1]{\par\addvspace{5pt}\noindent{\footnotesize\raggedright\color{slate}\textit{Formal proof.} #1\par}}
+\newcommand{\file}[1]{\texttt{#1.lean}}
+\newcommand{\topic}[1]{\par\addvspace{5pt}\noindent\textbf{#1}\enspace}
+\setlist[enumerate]{leftmargin=1.7em,itemsep=2pt,parsep=1pt,topsep=4pt}
+\setlist[itemize]{leftmargin=1.3em,itemsep=2pt,parsep=1pt,topsep=4pt}
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{1pt plus .5pt}
+\setlength{\emergencystretch}{1.3em}
+\setlength{\abovedisplayskip}{8pt plus 1pt minus 1pt}
+\setlength{\belowdisplayskip}{8pt plus 1pt minus 1pt}
+\setlength{\abovedisplayshortskip}{4pt}
+\setlength{\belowdisplayshortskip}{5pt}
+\linespread{1.04}
+\raggedbottom
+\begin{document}
+\thispagestyle{plain}
+
+\begin{center}
+{\fontsize{21}{25}\selectfont\color{ink} Envy-Free up to Any Good\\[2pt]
+with Five More Goods than Agents\par}
+\vspace{10pt}
+{\large J. Bratby\par}
+\end{center}
+\vspace{5pt}
+\begin{quote}\small
+\noindent\textbf{Abstract.}
+For every positive integer \(n\), we prove that \(n+5\) indivisible goods can be allocated completely among \(n\) agents with nonnegative additive valuations so that no agent envies another after the removal of any one good from the latter's bundle. The deletion test includes goods worth zero to the observer. A lexicographically maximal partial allocation reduces the problem to two arrangements with one unassigned good: four pairs, or a triple and two pairs, with all remaining bundles singletons. We use matchings to move a vacancy between agents and compare the obstructions obtained at different vacancies. In the four-pair case this confines the possible obstruction to a group with a shared favourite or to pairs supported on four goods. In the triple-and-two-pairs case, we show how to exchange overlapping candidate bundles without assigning any good twice or losing the deletion inequalities. The full proof is formalised in Lean~4.
+\end{quote}
+
+\section{The allocation problem}
+Let \(I\) be a nonempty finite set of agents, \(G\) a finite set of indivisible goods and \(v_i(g)\in\R_{\geq 0}\) the value of good \(g\) to agent \(i\). Write \(v_i(S)=\sum_{g\in S}v_i(g)\). A complete allocation is a map \(a:G\to I\); its bundles are \(B_i=a^{-1}(i)\).
+
+\begin{theorem}\label{thm:main}
+If \(|G|=|I|+5\), there is a complete allocation such that
+\begin{equation}\label{eq:efx}
+ v_i(B_i)\ \geq\ v_i(B_j\setminus\{g\})
+ \qquad (i,j\in I,\ g\in B_j).
+\end{equation}
+\end{theorem}
+
+We use \emph{EFX} for \eqref{eq:efx} throughout. The distinction from testing only positively valued goods \cite{mnw} matters. Suppose an observer has value \(4\) and sees another bundle with values \(5,0\). Removing the \(5\) leaves no envy, but removing the \(0\) leaves value \(5\). The second test is required.
+
+The case of four agents and nine goods was proved by Alkassar, Fouz and Mehlhorn \cite{afm}. The proof here treats the number of agents as a parameter. It does not require a solution of any fixed-size instance. The number five enters first through a count of goods outside singleton bundles and then through the sizes of the two sets on which the exchanges take place.
+
+The obstacle is not just giving away the last good. Suppose two people each receive a pair and a third receives a triple. The others need to cover individual goods in the pairs, but all three \emph{pairs} inside the triple. Moving one good between the bundles changes those three tests for every observer. Our exchanges separate this price constraint from the question of whether the required goods are physically available.
+
+This paper gives the reduction, the matching arguments and selected terminal exchanges. The accompanying Lean proof contains the full case analysis. Section~\ref{sec:end} identifies its exact statement and the results used in assembling the proof.
+\newpage
+
+\section{From strict comparisons to two possible shapes}
+A partial allocation has disjoint bundles \(B_i\) and a set \(L\) of unassigned goods. It is EFX if \eqref{eq:efx} holds for those bundles. For nonempty \(Q\) put
+\[
+ H_i(Q)=\max_{g\in Q}v_i(Q\setminus\{g\}).
+\]
+We call \(Q\) \emph{safe at the current values} if \(H_i(Q)\leq v_i(B_i)\) for all \(i\). After a reassignment that lowers no utility, every such inequality remains true.
+
+\begin{lemma}[Strict comparison transfer]\label{lem:strict}
+It suffices to consider positive values for which each agent assigns distinct values to distinct subsets of \(G\).
+\end{lemma}
+\begin{proof}
+Following the binary perturbation in \cite{four}, number the goods from zero and put \(b(g)=2^{\mathrm{index}(g)}\), \(K=\sum_g b(g)\). Let \(\delta\) be the least positive difference between two bundle values for the same agent, taken over all agents, or \(1\) if there is no such difference. Replace \(v_i(g)\) by
+\[
+ w_i(g)=v_i(g)+\frac{\delta}{2(K+1)}\,b(g).
+\]
+The total bonus is less than \(\delta\). All strict comparisons survive, and uniqueness of binary expansion separates the original ties. If an allocation for \(w\) failed \eqref{eq:efx} for \(v\), that strict comparison would survive on the very same bundles and deletion. This proves the claim without a limit argument.
+\end{proof}
+
+Fix such a profile and a priority order. Among partial EFX allocations with all bundles nonempty, choose \(B\) maximising the vector of utilities lexicographically in this order. Distinct singleton bundles give a feasible starting point. The strict envy graph has an arc \(i\to j\) if \(v_i(B_j)>v_i(B_i)\). A \emph{source} has no incoming arc. A directed cycle would give a strict improvement by rotating whole bundles.
+
+\begin{lemma}[Source count]\label{lem:source}
+If \(L\ne\varnothing\), then each source holds at least two goods, and the number of sources exceeds \(|L|\).
+\end{lemma}
+\begin{proof}
+No agent strictly prefers a free singleton to its bundle: replacing that bundle by the singleton would give an improvement. Thus adjoining a free good to an unenvied singleton would give a safe, strictly improving pair.
+
+Suppose instead that the sources can be assigned distinct free goods \(g_j\). For each source \(j\), adjoining \(g_j\) to \(B_j\) must fail safety, or \(j\) could keep the enlargement. In an offending deletion choose a subset \(Q_j\) of minimum size strictly preferred by some agent to its current bundle. \(Q_j\) is safe by minimality. It must contain \(g_j\), since \(j\) was a source. For a nonsource set \(Q_j=B_j\). In a new graph draw one arrow from each \(j\) to an agent who strictly prefers \(Q_j\). The arrows contain a cycle. Each good in a packet on the cycle belongs to its old holder or was free, and no two packets use the same good. Giving these packets to the indicated agents on the cycle preserves EFX and strictly improves them all, a contradiction.
+\end{proof}
+\newpage
+
+\section{The two shapes and the matching test}
+The minimum-subset and cycle exchanges in Lemma~\ref{lem:source} are versions of the arguments in \cite{three,charity}. Their role here is to keep track of \emph{distinct} free labels. Write \(r=|L|\) and \(k=|\{j:|B_j|\geq2\}|\). If \(r>0\), then
+\begin{equation}\label{eq:count}
+ r<\#\{\text{sources}\}\leq k
+ \leq \sum_{j\in I}(|B_j|-1)=5-r.
+\end{equation}
+Thus \(r\leq2\). For \(r=2\) there are exactly three pairs, each held by a source. For \(r=1\), either the two nonsingleton holders are both sources, or the nonsingleton sizes are \(3,2,2\) or \(2,2,2,2\).
+
+\topic{The last-priority exchange.}
+In the two exceptional cases the set of sources is the set of nonsingleton holders and has size \(r+1\). The exchange in \file{EarlyOrbit} excludes both. Here is the choice that makes the priority order relevant. Fix a strict envier of each singleton and follow these predecessors from the last agent \(d\) to a source \(t\). Among the other sources choose the bundle most valuable to \(d\). Compare it, at \(d\), with the minimum wanted subset obtained by offering \(t\) the free good most valuable to \(d\). The larger choice supplies the deletion bounds in the exchange in which only \(d\) may lose. The comparison when \(d=t\) is separate: the proof first changes \(d\)'s own bundle and then rules out a rotation improving an earlier agent. The formal case lemma is \code{Early.Selected.eliminate\_last}. It uses the original priority order, not a newly chosen maximiser.
+
+\topic{The core.}
+Let \(C\) consist of the free goods and all nonsingleton goods, and set \(S=G\setminus C\). Every good of \(S\) is a singleton. Consequently \(|C|=k+5\). Put \(F_i=\max_{g\in C}v_i(g)\). Every agent receives at least \(F_i\): a free good cannot improve its recipient as a singleton, and any good of a nonsingleton survives some deletion of that bundle. We call this the \emph{core floor}. We call a bundle \emph{funded} at \(i\) if its value is at least \(F_i\). The surviving arrangements are
+\[
+\begin{array}{c@{\qquad}c@{\qquad}c@{\qquad}c}
+ |C|&\text{nonsingleton sizes}&|S|&\text{free goods}\\ \hline
+ 8&3,2,2& n-3&1\\
+ 9&2,2,2,2& n-4&1
+\end{array}
+\]
+Here and below \(n=|I|\). In either case choose a favourite \(f(i)\in C\) for each agent. The outside neighbours and their deficiency are
+\begin{equation}\label{eq:hall}
+ N_i=\{s\in S:v_i(s)\geq F_i\},\qquad
+ N(D)=\bigcup_{i\in D}N_i,\qquad d(D)=|D|-|N(D)|.
+\end{equation}
+The current singletons witness a matching of all \(S\), so \(d(I)=k\) and \(d(D)\leq k\) for every \(D\). For \(D\subseteq I\), let \(f(D)\) denote the set of favourites chosen by members of \(D\). Adding the edge \(i\mapsto f(i)\) adds exactly \(|f(D)|\) neighbours to \(D\), since the two sets of goods are disjoint.
+
+\sources{See \texttt{Early.entrance} in \file{EarlyEntrance}, using \file{EarlyReduction} and \file{EarlyOrbit}. The two alternatives retain different hypotheses: the eight-good case retains the priority maximum, whereas four funded pairs suffice on nine goods.}
+\newpage
+
+\section{The eight-good case: a matching or a common favourite}
+Suppose no complete EFX allocation exists. We may also exclude \emph{any} nine-good core with four disjoint pairs and all outside goods assigned as singletons, each bundle funded at its holder. Sections~5 and~6 show that such an arrangement suffices, even if its core differs from the one in Section~3.
+
+For the eight-good core, \(d(D)\leq 2\) for every proper \(D\subset I\). Indeed, equality \(d(D)=3\) would put all three nonsingleton holders in \(D\), with all of \(N(D)\) held there. No agent in \(D\) envies an outside singleton. Among agents outside \(D\) there is a source, so appending the free good to that singleton completes the allocation.
+
+\topic{Add one edge at each agent.}
+Hall's theorem \cite{hall} gives the following alternatives for the graph with neighbours \(N_i\cup\{f(i)\}\).
+\begin{enumerate}
+\item A matching covers \(I\). Starting from the matching of \(S\), augment to cover \(I\) without uncovering a matched good. Three agents now receive distinct favourites. Adding three different unused core goods gives three funded pairs and two free goods.
+\item A proper set fails Hall's condition. Since \(d(D)>|f(D)|\) on such a set, it has deficiency two and a single favourite.
+\item Only \(I\) fails Hall's condition. As \(d(I)=3\), there are either one or two favourites. With two, any specified agent can be omitted, leaving a matching that uses all of \(S\) and both favourites.
+\end{enumerate}
+A single favourite on all of \(I\) takes precedence over this split and is treated in Sections~7 and~8. We explain one step shared by the other cases. It illustrates why a matching of individual goods is useful even though the actual awards are bundles.
+
+\begin{lemma}[Releasing a pair]\label{lem:release}
+Suppose one agent \(s\) is unassigned, two core pairs and all singletons of \(S\) are held by the other agents, and the remaining four goods form \(Q\). Suppose \(Q\) is funded somewhere and each holder receives at least \(\max(F_i,H_i(Q))\). If the augmented graph matches every proper subset of \(I\), a complete EFX allocation exists.
+\end{lemma}
+\begin{proof}
+From \(Q\), visit all agents who could take it at that threshold, then their old bundles, and repeat. Reaching \(s\) fills the vacancy by reversing the path. Otherwise the unvisited agents \(Z\) include \(s\) and miss at least one agent. At each \(i\in Z\), \(v_i(Q)<F_i\) since \(Q\) covers its own deletions. Thus every visited bundle is worth less than \(F_i\) there. The singletons held in \(Z\) are exactly \(N(Z)\), and all favourites of \(Z\) lie in unvisited pairs. Consequently \(d(Z)\) is one plus the number of these pairs, so exactly one pair is unvisited. Matching \(Z\) uses both its goods and all \(N(Z)\). Release the visited pair by reversing a path to its holder; give its goods separately to the two favourite recipients. All new pairs have core goods only, and \(Z\) already covers the deletions of \(Q\).
+\end{proof}
+
+If a holder strictly prefers a deletion of \(Q\), the proof instead examines a triple. It tests two triples \(U,V\) and a pair by matching at the threshold \(\max\{F_i,H_i(U),H_i(V)\}\). The ensuing exchanges distinguish whether the displaced good was the original spare. Both cases retain the same choice of favourites (\file{DocketBridge}, \file{DocketClosed}).
+
+\sources{\file{ThreeDefect}, \file{RankSplit}, \file{ThreeTickets} and \file{FreeHoleQuartet}. For a proper obstruction the matching need only cover the actual \(Z\); \file{OneSideQuartet} proves this by ensuring that \(Z\) misses part of the obstruction.}
+\newpage
+
+\section{Four funded pairs: choosing the vacancy}\label{sec:four}
+Now let \(|C|=9\). Start from any four disjoint funded pairs, the funded singletons of \(S\) and one free core good. Suppose completion is impossible. Then
+\begin{equation}\label{eq:bounds}
+ d(I)=4,\qquad d(D)\leq3\ (D\subsetneq I),\qquad
+ d(D)\leq1\ \text{if } |f(D)|=1.
+\end{equation}
+The proper-set bound follows by the argument in Section~4, after permuting the outside singletons to maximise their holders' total utility subject to their old floors. This removes cycles among those holders without altering the other bundles.
+
+\topic{Why a shared favourite is exceptional.}
+The last bound is a separate exchange result. Suppose \(d(D)\geq2\) and \(D\) shares a favourite. Then at least two members of \(D\) hold pairs: the remaining agents in \(D\) can occupy at most \(|N(D)|\) singleton positions. The reserve construction may change the group and the favourite. It gives a core favourite \(h\) alone to an agent who favours it, leaving three funded pairs and two free goods \(c,d\). Fix this recipient and maximise lexicographically, putting agents who favour \(h\) first. The residual obstruction is a directed triangle on three paired sources, the \emph{same} triangle for both \(c\) and \(d\). An arrow \(i\to j\) for \(c\) means that someone reached along an envy path from \(i\) strictly wants \(c\) with one good of \(j\)'s pair. If one source does not favour \(h\), rotate the triangle to start there; otherwise all three favour \(h\). The exchange arguments excluding these cases, \code{low\_cycle\_close} and \code{high\_cycle\_close}, are joined in \code{Homogeneous.live\_cycle\_close}.
+
+\topic{Free any prescribed agent \(s\).}
+Match agents to the original bundles. Give \(s\) edges to all four pairs, and everyone else edges to all bundles worth at least their own. If a set \(D\) fails Hall's test it contains \(s\), and its neighbours are exactly the bundles of \(D\setminus\{s\}\), including all pairs. The bundles outside these neighbours are singletons, none envied from \(D\setminus\{s\}\). Reordering those singletons as above gives a source and hence completion. A matching therefore exists. Remove the pair assigned to \(s\) and add the free good to it.
+
+Maximise total utility off \(s\), retaining the original floors there. Allow the unassigned packet \(T\) to be either a core triple containing a funded pair or a core good with an outside singleton, always funded somewhere. Keep all occupied bundles as core pairs or outside singletons. Every holder now covers \(H_i(T)\): otherwise give the holder the strictly preferred deletion and combine the deleted core good with the old bundle to make the new \(T\). If the old bundle was a pair, the new triple contains that funded pair. If it was a singleton, the new packet has one outside good and is funded at the old holder. Deleting the outside good could never cause such a violation.
+
+Search as in Lemma~\ref{lem:release} with \(T\) in place of \(Q\). Failure leaves a proper set \(Z\) containing \(s\), with \(p\) pairs and exactly \(N(Z)\) singletons. Hence \(d(Z)=p+1\) and \(1\leq p\leq2\). The lower bound follows because the favourites of \(Z\) cannot lie in visited bundles. Importantly, \(s\) was arbitrary. The set \(Z\) and the assignment may change with \(s\), but the neighbours in \eqref{eq:hall} do not.
+
+\sources{\file{HomogeneousBridge}, \file{ProtectedPaidFrontier}, \file{PaidFourClose} and \file{ArbitraryVacancy}. The joint maximum is \texttt{PairSelection.maximise} in \file{PairSelection}.}
+\newpage
+
+\section{Two vacancies force four supporting goods}
+If the augmented graph matches \(Z\), keep the singleton labels \(N(Z)\) matched by augmenting from them. This assigns \(p+1\) distinct favourites. Release two more goods: use \(T\) itself if it is a pair, or release a visited core pair along a path from the triple. Together with the \(p\) unvisited pairs these give exactly \(2p+2\) goods. Match each favourite with a different leftover good. Even an outside good released from \(T\) is safe as a partner, because it is a deletion of \(T\) and all new awards cover that deletion. This completes the allocation.
+
+\begin{proposition}\label{prop:two}
+If every vacancy fails, exactly two distinct core favourites occur.
+\end{proposition}
+\begin{proof}
+Choose an inclusion-minimal Hall violation \(D\subseteq Z\) in the augmented graph. By \eqref{eq:bounds}, \(d(D)>|f(D)|\) forces \(d(D)=3\) and \(|f(D)|=2\). It contains \(s\): without \(s\) at most two agents in \(D\) lack their own matched singleton. Choose a second vacancy outside \(D\), producing a distinct minimal violation \(D'\). Since neighbourhood size is submodular,
+\[
+ 6=d(D)+d(D')\leq d(D\cap D')+d(D\cup D').
+\]
+The intersection has deficiency at least two. It therefore contains both favourites of each set. Minimality gives \(d(D\cap D')\leq2\) by Hall's test. Hence \(d(D\cup D')=4\), so \(D\cup D'=I\).
+\end{proof}
+
+\topic{Confining all other funded pairs.}
+Call the two favourites \(h,g\), and put \(U=C\setminus\{h,g\}\). A pair in \(U\) is \emph{supported on} \(D\) if it is funded at some member of \(D\). The exterior exchange rules out a supported pair on \(D\) disjoint from a triple in \(U\) whose pairs are all unsupported on \(D\) but one of which is funded outside \(D\).
+
+Both forms of \(T\) give disjoint pairs \(X,Y\subset U\) supported outside \(D\). For a triple, take its funded pair and the visited core pair. With two goods, take the two visited core pairs. In either case one of the pairs, say \(X\), lies in a four-set \(V\subset U\) disjoint from \(Y\) with no pair supported on \(D\). In the triple case \(V=U\setminus T\): a supported pair there would already violate the exterior exchange. For the two-good case the construction in \code{Cut.bare\_exit} releases a visited pair at the actual deletion threshold.
+
+If a pair supported on \(D\) avoided \(X\), it could not use both goods of \(V\setminus X\). Adding the unused one to \(X\) would give precisely the forbidden triple. Thus every such pair meets \(X\). In particular, no pair in \(Y\cup(V\setminus X)\) is supported on \(D\). Repeating the argument with this four-set proves that every such pair also meets \(Y\).
+
+Apply this to the two exterior pairs for \(D'\). Since \(I\setminus D'\subseteq D\), they partition \(K=X\cup Y\). Any funded pair in \(U\) using a good outside \(K\) must be funded outside \(D\). Enlarge it by another good of \(U\setminus K\). Every pair of this triple is unsupported on \(D\), and the triple misses one part of the partition, again impossible. Thus all funded pairs in \(U\) use only \(K\).
+
+At least two original pairs avoid \(h,g\); they exhaust \(K\). The other two pairs therefore contain \(h,g\) separately. Give one of these two agents its favourite alone, interchanging the favourites if both prefer the other's. This leaves two free goods \(c,d\) outside \(K\cup\{h,g\}\). Say \(h\) was reserved. Reoptimise the other positions subject to this form and denote the resulting free goods again by \(c,d\). If no other agent wants \(\{h,c\}\) or \(\{h,d\}\), award \(\{h,c,d\}\) to its holder: \(\{c,d\}\) is below every floor. Otherwise the path exchange in \code{Quartet.from\_demand} completes the allocation.
+
+\sources{\file{PacketObstruction}, \file{TwoTops} (\texttt{Block.cross}), \file{SupportMenu} and \file{SupportDispatch} (\texttt{Cut.touch}, \texttt{Cut.global\_quartet}). The full conclusion is \texttt{PaidFour.complete} in \file{PaidFourClose}.}
+\newpage
+
+\section{A common favourite: no good can do two jobs}
+Return to \(|C|=8\), with \(h\) the favourite of every agent on \(C\). The proof selects jointly among funded partial EFX arrangements of three pairs or a triple and two pairs, with all of \(S\) held singly. The remaining arrangement has sources \(p,t\) holding \(P=\{a,b\}\) and \(T=\{x,y,z\}\), and an agent \(m\) holding \(M=\{h,u\}\). The spare is \(g\). Write \(O_i\) for the old bundle of \(i\) and \(R\) for the agents reachable from \(t\) by strict envy paths, including \(t\). After the cases with \(m\notin R\) are excluded, put \(X=I\setminus(R\cup\{p\})\).
+
+\begin{center}
+\IfFileExists{Core-packets.pdf}{\includegraphics[width=.94\linewidth]{Core-packets.pdf}}{%
+\begin{tabular}{@{}lcccc@{}}\toprule
+Original&\(\{a,b\}\)&\(\{x,y,z\}\)&\(g\)&\(\{h,u\}\)\\
+Reassigned&\(\{a,b,x\}\)&\multicolumn{2}{c}{\(\{y,z,g\}\)}&\(\{h,u\}\)\\\bottomrule
+\end{tabular}}
+\end{center}
+
+\topic{An exchange with two triples.}
+Suppose \(k\in R\) strictly prefers \(\{c,u\}\) to \(O_k\) for some \(c\in P\). Then \(k\) envies \(m\), since \(h\) is a favourite. A path from \(t\) to \(k\) avoids \(m\) by acyclicity. Assign each agent on it the next bundle and give \(M\) to \(k\). These agents improve; \(m\) is now free and the old \(T\) is released.
+
+Consider a branch in which some \(\{g,y\}\) is strictly wanted. Suppose a reassignment in \(X\) uses \(D=\{g,y,z\}\) and all old singletons of \(X\) except \(w\), which \(p\) strictly prefers to \(P\). Write \(Q=P\cup\{x\}\). The input comparisons for this step are:
+\begin{itemize}
+\item All agents except \(p,m\) retain their old utilities or improve, covering \(F_i\), \(H_i(D)\) and \(v_i(w)\). The last bound holds because \(v_i(w)\leq v_i(O_i)\) for \(i\ne p\). In \(R\) even the old bundles cover \(H_i(D)\).
+\item At both \(i=p,m\), \(v_i(w)\geq\max(F_i,H_i(D))\). At \(p\) we also have \(v_p(P)\geq F_p\geq H_p(D)\).
+\end{itemize}
+If a two-element subset \(K\subset Q\) exceeds \(v_m(w)\) at \(m\), give \(K\) to \(m\) and \(\{w\}\cup(Q\setminus K)\) to \(p\). Every deletion at \(p\) leaves \(w\) or a core good. Every deletion at \(m\) leaves a core good, and all agents cover \(H_i(D)\). This is complete EFX. Interchanging \(p,m\) gives the same contradiction for a strict inequality at \(p\). Thus \(w\) covers \(H_i(Q)\) at both agents.
+
+If the others also cover \(H_i(Q)\), give \(Q\) to \(p\) and \(w\) to \(m\). Otherwise, since \(P\) is unenvied and the prior exchanges have already bounded \(\{b,x\}\) by every old utility, the objection is to \(\{a,x\}\). An objection in \(R\) would let the old path from \(t\) deliver \(\{a,x\}\) instead, retaining \(D\), giving \(p\) the strictly better singleton \(w\) and leaving \(b\) free. This improves the original priority maximum. In \(X\), once paths from singleton sources have been excluded, a path must start at the holder of \(D\). The exchange replaces \(D\) by \(\{a,x\}\) and releases \emph{all} of \(D\). In particular, an earlier pair \(\{g,y\}\) cannot be counted alongside \(D\): both would use \(g\) and \(y\).
+
+\sources{\file{CommonTopResidual}, \file{CommonAltExit} (\texttt{TwoLow.alt\_exit}), \file{CommonInnerGExit} and \file{CommonSwapEnd}. The inequalities at \(m\) concern the same physical \(w\) as the reassignment in \(X\).}
+\newpage
+
+\section{Paying the right agent in a two-triple exchange}
+Suppose instead that \(v_i(\{g,r\})\leq v_i(O_i)\) for all \(i\) and \(r\in T\). The remaining case has a strict request for \(A=\{a,u\}\) in \(R\). Consider the following terminal exchange, writing \(Y=R\setminus\{t,m\}\). Rename the goods of \(T\) as needed and put
+\[
+ D=\{g,x,y\},\quad J=\{b,x,g\},\quad
+ E=\{a,b,u\},\quad N=\{z,a,u\},\quad L_r=\{h,r\}.
+\]
+The two assignments in \(X\) use \(D\) or \(J\), never both, with the same outside good \(w\) removed. In \(Y\) take an old path to an agent wanting \(A\). Its first agent holds \(\{s\}\), where \(v_t(s)>v_t(T)\) but no other agent in \(R\) envies that singleton. Give each agent on the path its successor's bundle, and give \(A\) to the last. This releases \(s\). Such a start need not exist. Here it does, and we treat the case \(v_p(s)\geq v_p(A)\). There is no assumption that \(t\) prefers \(A\) to \(T\).
+
+With \(J\) in \(X\), the path argument of \file{CommonThreePaidStage} gives two alternatives. Either a request for \(L_z\) can be supplied from the holder of \(A\), or every agent off \(p,t,m\) covers \(L_z\) and a request for \(L_y\) can be supplied from that same holder. Both paths stay in \(Y\), so changing the assignment in \(X\) does not invalidate them.
+
+Here are the comparisons used in the first alternative. With \(D\) in \(X\), agents in \(X,Y\) cover \(F_i,H_i(D),H_i(E)\); the deletions of \(E\) are \(A,P,\{b,u\}\). The bound for \(A\) on \(Y\) follows from its holder being a source. The two singleton comparisons, proved with these same \(s,w\), are
+\[
+ v_p(s)\geq\max\{F_p,H_p(E)\},\qquad
+ v_m(w)\geq\max\{F_m,H_m(E),H_m(D)\}.
+\]
+
+\topic{First test: a request for \(L_z\).}
+Replace \(A\) along the path by \(L_z\), restore \(D\) in \(X\) and give \(w\) to \(m\). The remaining awards are
+\[
+ (B_p,B_t)=
+ \begin{cases}
+  (\{s\},E), & v_t(E)\geq F_t,\\
+  (E,\{s\}), & v_t(E)< F_t .
+ \end{cases}
+\]
+Indeed \(v_i(D)<F_i\) at \(i=p,t\), and \(E\) contains \(P\), funded at \(p\). In the second line \(v_t(s)>v_t(T)\geq F_t>v_t(E)\). This verifies both agents' deletion tests. In the absence of completion, all agents off \(p,t,m\) must therefore cover \(L_z\) in the selected assignment.
+
+\topic{Second test: a request for \(L_y\).}
+Keep \(J\) in \(X\). Every agent in \(X,Y\) covers \(H_i(J)\) and the deletions of \(N\): these are \(A\) and two pairs dominated by \(L_z\), since \(h\) is a favourite. At \(m\), \(w\) covers the same tests. At \(p\), \(s\) covers \(A\), \(L_z\) and the old utility, which covered \(H_p(J)\). Let \(\theta_i=\max(F_i,H_i(J))\). If \(v_t(N)\geq\theta_t\), move from \(A\) to \(L_y\) and use \(t:N,\ p:s,\ m:w\). Otherwise \(v_t(s)>v_t(T)\geq\theta_t>v_t(N)\). Give \(s\) to \(t\) and \(w\) to \(m\).
+
+If \(N,J\) are both worth less than \(F_p\) at \(p\), leave \(A\) in its actual position, add \(z\) there and give \(L_y\) to \(p\). Otherwise move from \(A\) to \(L_y\). This leaves \(p\) vacant and \(N\) available. Section~9 completes this last exchange.
+
+\sources{\file{CommonThreePaidStage}, \file{CommonThreeExitZ}, \file{CommonThreeExitLow} and \file{CommonThreeExitY}. These branches are combined in \texttt{Rivals.CrossReady.paid\_p}.}
+\newpage
+
+\section{The last vacancy and proof of the theorem}\label{sec:end}
+Search in \(X\cup\{p\}\), starting from \(N\) at threshold
+\[
+ \lambda_i=\max\{F_i,H_i(J),H_i(N)\}.
+\]
+The construction of the two assignments gives an agent in \(X\) who originally wanted \(\{a,z\}\) strictly more than its old bundle, which covered \(F_i,H_i(J)\). Thus \(N\) reaches that agent. Suppose the search misses \(p\). If \(k\) old singleton goods have been reached, each reaches its original holder and every original strict envier in \(X\cup\{p\}\): if the extra test \(H_i(N)\) prevents this, then \(N\) itself reaches the agent.
+
+Every member of \(X\) has an original path from \(p\): no path starting in \(R\) can leave it, and all original sources other than \(p\) are in \(R\). For \(k>0\), follow such a path into those \(k\) holders. The first entry adds a predecessor outside the set. For \(k=0\), the first agent reached already suffices. Thus at least \(k+1\) agents are reached. Their current bundles must include \(J\), since all other bundles in \(X\) are singletons. But the more valuable of \(N,J\) at \(p\) covers \(\lambda_p\), so \(p\) is reached after all. Reversing the path completes the allocation. This is \code{Rivals.Switch.terminal} in \file{CommonRivalFinale}.
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}, assembling the cases]
+By Lemma~\ref{lem:strict} take positive, subset-distinct values. Section~3 gives the two shapes. The four-pair result of Sections~5--6 applies to any funded nine-good arrangement. In the eight-good case, \code{PositiveFrontier.dispatch} separates the alternatives in Section~4. The nonconstant-favourite cases are discharged by \code{PositiveFrontier.docket\_closed}. For a common favourite, \code{TwoLow.common\_residual} and \code{TwoLow.reached\_rival} reduce to the last comparison. Either no singleton \(s\) can start the exchange of Section~8, or one maximising \(v_p(s)\) exists. It covers \(A\) at \(p\) or it does not. The three results \code{no\_start}, \code{paid\_p} and \code{expensive} in \code{Rivals.CrossReady} are applied through \code{Rivals.join\_endings}. Transfer the resulting owner map back by Lemma~\ref{lem:strict}.
+\end{proof}
+
+\topic{Formal statement.}
+The companion proof uses Lean 4.36.0. In \code{EFXNPlusFive/}, \file{Core} defines \code{ExactStatement} using the owner map and literal deletion in \eqref{eq:efx}. The declaration \code{EFXNPlusFive.excess\_five} in \file{Theorem} proves that statement. Its only axioms are \code{propext}, \code{Classical.choice} and \code{Quot.sound}.
+\par\noindent\textit{Companion:} \expandafter\url\expandafter{\CompanionURL}
+
+\begingroup
+\small\setlength{\parskip}{0pt}
+\begin{thebibliography}{9}
+\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
+\bibitem{afm} E. Alkassar, M. Fouz and K. Mehlhorn.
+\href{https://arxiv.org/abs/2608.08590}{Complete EFX allocations exist for four additive agents and up to nine goods}. arXiv:2608.08590 (2026).
+\bibitem{four} \emph{Complete EFX with four more goods than agents}, Lemma~1.2 and \href{\EarlierURL}{\file{Perturbation}} (2026). The binary perturbation is used here, not the earlier existence theorem.
+\bibitem{mnw} I. Caragiannis, D. Kurokawa, H. Moulin, A.\,D. Procaccia, N. Shah and J. Wang.
+\href{https://doi.org/10.1145/3355902}{The unreasonable fairness of maximum Nash welfare}. \emph{ACM Trans. Econ. Comput.} \textbf{7}(3), art.~12 (2019).
+\bibitem{three} B.\,R. Chaudhury, J. Garg and K. Mehlhorn.
+\href{https://arxiv.org/abs/2002.05119}{EFX exists for three agents}. arXiv:2002.05119 (2020).
+\bibitem{charity} B.\,R. Chaudhury, T. Kavitha, K. Mehlhorn and A. Sgouritsa.
+\href{https://arxiv.org/abs/1907.04596}{A little charity guarantees almost envy-freeness}. arXiv:1907.04596 (2019).
+\bibitem{hall} P. Hall. \href{https://doi.org/10.1112/jlms/s1-10.37.26}{On representatives of subsets}. \emph{J. London Math. Soc.} \textbf{10} (1935), 26--30.
+\end{thebibliography}
+\endgroup
+
+\end{document}
