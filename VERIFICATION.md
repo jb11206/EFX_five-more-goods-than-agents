@@ -17,3 +17,5 @@ A second, proof-term-only replay of the final declaration also succeeded in an e
 See [the source checksums](audit/sources.sha256). On a POSIX system, `sha256sum -c audit/sources.sha256` validates the proof sources. See [README](README.md#verify-locally) for the build and literal statement check. Compiled objects and local caches are not deliberately included in this repository.
  
 For a replay from the locked sources, see [the audit instructions](audit/README.md).
+
+[GitHub Actions replay](https://github.com/jb11206/EFX_five-more-goods-than-agents/actions/runs/49159759453) rebuilt all 622 project modules and checked the literal owner-map statement on proof-source commit `44c13853522e469993dada8a3d480de8b8a2d5ee`. Manuscript-only changes do not rerun the check and do not change those Lean sources.
