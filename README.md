@@ -1,3 +1,5 @@
+**DOI:** `10.13140/RG.2.2.15886.80965`
+
 # EFX with Five More Goods than Agents
 
 [![Lean verification](https://github.com/jb11206/EFX_five-more-goods-than-agents/actions/workflows/lean.yml/badge.svg?branch=main)](https://github.com/jb11206/EFX_five-more-goods-than-agents/actions/workflows/lean.yml)
