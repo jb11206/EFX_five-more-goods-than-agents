@@ -1,4 +1,4 @@
-**DOI:** `10.13140/RG.2.2.15886.80965`
+**DOI:** `10.13140/RG.2.2.15886.80965` · [ResearchGate preprint](https://www.researchgate.net/doi/10.13140/RG.2.2.15886.80965)
 
 # EFX with Five More Goods than Agents
 
